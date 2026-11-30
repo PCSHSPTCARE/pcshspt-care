@@ -178,5 +178,31 @@ const Views = (() => {
     });
   }
 
-  return { PROGRESS, reopenBadge, reopenBox, formName, formShort, formChip, catIcon, ticketIcon, itemsTitle, ticketCard, progressSteps, photos, infoCard, resultCard, historyCard, headCard, bindZoom };
+  // ข้อความส่งต่อให้ช่าง: เหมือนปุ่ม "ส่งต่อในไลน์" ในหน้า share.html (และ apps-script ticketText เดิม)
+  // หัวข้อใช้ชื่อครูแทนเลขใบ · ไม่มีเบอร์โทร · ใบ "ซ่อมแล้วไม่หาย" ใช้รูปแบบแจ้งซ้ำ
+  function forwardText(t) {
+    const items = t.items || [], r = t.reporter || {};
+    const qty = i => i.qty ? ` × ${i.qty}${i.unit ? ` ${String(i.unit).split('/')[0]}` : ''}` : '';
+    const when = iso => `${UI.date(iso)} เวลา ${UI.time(iso)} น.`;
+    const cats = [...new Set(items.map(i => String(i.catName || '').trim() || 'อื่น ๆ'))].join(', ');
+    const form = `📋 ${t.formType === 'dorm' ? 'แจ้งซ่อมหอพักนักเรียน' : 'แจ้งซ่อมทั่วไป'} · ${items.length} รายการ`;
+    const where = `📍 ${UI.locationText(t)}`;
+    if (t.reopenOf) {
+      const p = t.prevRepair || {};
+      const days = p.at ? Math.max(0, Math.round((new Date(t.createdAt) - new Date(p.at)) / 864e5)) : null;
+      return [`🚨 ซ่อมแล้วไม่หาย! ${r.name || ''}${t.reopenCount > 1 ? ` (แจ้งซ้ำครั้งที่ ${t.reopenCount})` : ''}`,
+        p.at ? `🛠 ซ่อมเสร็จเมื่อ ${UI.date(p.at)}${days !== null ? ` (${days ? `${days} วันก่อน` : 'วันนี้'})` : ''}${p.worker ? ` · ผู้ซ่อม ${p.worker}` : ''}` : '',
+        `🕒 แจ้งซ้ำเมื่อ ${when(t.createdAt)}`, form, `🗂 หมวดงาน: ${cats}`, where,
+        ...items.map((i, n) => `${n + 1}) ${UI.itemName(i)}${qty(i)}`),
+        t.reopenDetail ? `💬 อาการที่ยังพบ: ${t.reopenDetail}` : ''].filter(Boolean).join('\n');
+    }
+    return [`🔧 แจ้งซ่อมใหม่ ${r.name || ''}`, `🕒 แจ้งเมื่อ ${when(t.createdAt)}`, form, `🗂 หมวดงาน: ${cats}`, where,
+      ...items.map((i, n) => `${n + 1}) ${UI.itemName(i)}${qty(i)}${i.detail ? `: ${i.detail}` : ''}`)].join('\n');
+  }
+  async function copyForward(t) {
+    const ok = await UI.copyText(forwardText(t));
+    UI.toast(ok ? `คัดลอกข้อความของ ${t.id} แล้ว · วางในแชทได้เลย` : 'คัดลอกไม่สำเร็จ ลองอีกครั้ง', ok ? 'success' : 'error');
+  }
+
+  return { PROGRESS, reopenBadge, reopenBox, formName, formShort, formChip, catIcon, ticketIcon, itemsTitle, ticketCard, progressSteps, photos, infoCard, resultCard, historyCard, headCard, bindZoom, forwardText, copyForward };
 })();

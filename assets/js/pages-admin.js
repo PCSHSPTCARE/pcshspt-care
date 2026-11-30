@@ -440,6 +440,7 @@ const Admin = (() => {
               <td><div class="nowrap">${esc(t.reporter.name)}</div><div class="sub nowrap">${esc(t.reporter.phone || '')}</div></td>
               <td>${UI.statusBadge(t.status)}${isStale(t) ? `<div class="sub" style="color:#B91C1C">ค้าง ${Math.floor(daysBetween(t.createdAt, new Date()))} วัน</div>` : ''}</td>
               <td class="r nowrap">
+                <button type="button" class="icon-btn sm row-copy" data-copy="${t.id}" aria-label="คัดลอกข้อความส่งต่อ ${esc(t.id)}" title="คัดลอกข้อความส่งต่อ">${icon('copy')}</button>
                 <div class="dropdown row-menu" data-open="false" style="position:relative;display:inline-block">
                   <button class="icon-btn sm" data-dd aria-label="จัดการ ${esc(t.id)}" aria-expanded="false">${icon('more')}</button>
                   <div class="dropdown-panel right">
@@ -476,6 +477,8 @@ const Admin = (() => {
           }
         });
         root.addEventListener('click', e => {
+          const cp = e.target.closest('[data-copy]');
+          if (cp) { const t = Store.ticket(cp.dataset.copy); if (t) Views.copyForward(t); return; }
           if (e.target.closest('.cb-cell, .row-menu')) {
             const one = e.target.closest('[data-one]');
             if (one) openStatus([one.dataset.id], one.dataset.one);
@@ -564,6 +567,7 @@ const Admin = (() => {
                   <div class="card-body stack">
                     <a class="btn btn-primary btn-block" href="#/doc/${t.id}">${icon('file')} บันทึกข้อความ (มีตราครุฑ)</a>
                     <a class="btn btn-outline btn-block" href="#/doc/${t.id}?style=plain">${icon('printer')} ใบแจ้งซ่อม (ไม่มีตราครุฑ)</a>
+                    <button type="button" class="btn btn-outline btn-block" data-copytext>${icon('copy')} คัดลอกข้อความส่งต่อ</button>
                   </div>
                 </section>
                 <section class="card">
@@ -579,7 +583,10 @@ const Admin = (() => {
         };
         render();
         Views.bindZoom(root);
-        root.addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) openStatus([params.id], b.dataset.set); });
+        root.addEventListener('click', e => {
+          if (e.target.closest('[data-copytext]')) { const t = Store.ticket(params.id); if (t) Views.copyForward(t); return; }
+          const b = e.target.closest('[data-set]'); if (b) openStatus([params.id], b.dataset.set);
+        });
         App.onCleanup(Store.subscribe(render));
       }
     };

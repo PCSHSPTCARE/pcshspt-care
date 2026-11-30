@@ -1581,7 +1581,7 @@ a.eb-call:hover { background: #FEF2F2; }
   .sel-all-m { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line-2); font-size: .9rem; font-family: var(--font-display); }
   .sel-all-m input { width: 18px; height: 18px; accent-color: var(--orange-500); }
   .jobs-table, .jobs-table tbody { display: block; }
-  .jobs-table tr { display: grid; grid-template-columns: 30px 160px minmax(0, 1fr) auto 40px; gap: 6px 14px; padding: 12px 16px; border-bottom: 1px solid var(--line-2); align-items: center; }
+  .jobs-table tr { display: grid; grid-template-columns: 30px 160px minmax(0, 1fr) auto auto; gap: 6px 14px; padding: 12px 16px; border-bottom: 1px solid var(--line-2); align-items: center; }
   .jobs-table td { display: block; padding: 0; border: 0; max-width: none !important; min-width: 0; }
   .jobs-table td:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; align-self: start; padding-top: 2px; }
   .jobs-table td:nth-child(2) { grid-column: 2; grid-row: 1; }
@@ -2037,6 +2037,10 @@ p { text-wrap: pretty; }
 .hb-side .row { flex-wrap: wrap; }
 @media (max-width: 900px) { .health { grid-template-columns: 1fr; gap: 18px; } }
 @media (max-width: 640px) { .hb-sub { display: none; } }
+
+/* ปุ่มคัดลอกข้อความส่งต่อ (ข้างปุ่ม ⋯ ในตารางงานแจ้งซ่อม) */
+.row-copy { margin-right: 4px; vertical-align: middle; color: var(--muted); }
+.row-copy:hover { color: var(--orange-600); }
 
 /* ═══ หน้าต่างซ่อมเสร็จสิ้น: บังคับช่าง + รูปหลังซ่อม ═══ */
 .field-err { display: none; margin-top: 6px; color: #DC2626; font-size: .82rem; font-weight: 500; }

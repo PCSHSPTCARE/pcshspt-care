@@ -386,7 +386,17 @@ const UI = (() => {
   // ห้องที่มีแอร์ 2 ตัว (ตั้งที่สถานที่ acUnits): ผู้แจ้งต้องเลือกว่าเป็นแอร์ตัวไหน
   const AC_UNITS = ['ตัวที่ 1 (ติดกระดาน)', 'ตัวที่ 2 (ไม่ติดกระดาน)', 'ทั้ง 2 ตัว'];
   // [จุด] ชื่อรายการ – แอร์ตัวไหน เช่น "[ห้องอาบน้ำ] ฝักบัว"
-  const itemName = i => `${i.spot ? `[${i.spot}] ` : ''}${i.name}${i.acUnit ? ` – แอร์${i.acUnit}` : ''}`;
+  // คัดลอกข้อความลงคลิปบอร์ด (มีวิธีสำรองสำหรับเบราว์เซอร์รุ่นเก่า / เปิดผ่านแอปอื่น) · คืน true เมื่อสำเร็จ
+  async function copyText(s) {
+    try { await navigator.clipboard.writeText(s); return true; } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = s; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, s.length);
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { /* ignore */ }
+      ta.remove(); return ok;
+    }
+  }
+  const itemName = i =>`${i.spot ? `[${i.spot}] ` : ''}${i.name}${i.acUnit ? ` – แอร์${i.acUnit}` : ''}`;
   function itemsText(t) {
     return t.items.map(i => `${itemName(i)}${i.qty ? ` ×${i.qty}` : ''}${i.detail ? ` (${i.detail})` : ''}`).join(', ') || '-';
   }
@@ -439,6 +449,6 @@ const UI = (() => {
     STATUS, STATUS_KEYS, OPEN, FORM_ICON, TH_MONTHS, TH_MONTHS_SHORT,
     statusBadge, date, dateLong, time, dateTime, ago, money, num, bahtText,
     toast, modal, confirm, busy, thanks, compressImage, photoInput, lightbox, signaturePad, shrinkSignature,
-    avatar, initials, locationText, AC_UNITS, itemName, itemsText, detailsText, download, csv, countUp, reveal
+    avatar, initials, locationText, AC_UNITS, itemName, itemsText, detailsText, download, csv, countUp, reveal, copyText
   };
 })();
