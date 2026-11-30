@@ -1242,7 +1242,7 @@ const Pages = (() => {
               $('#rpAdd', body).hidden = shots.length >= MAX;
             };
             UI.modal({ title: 'แจ้งซ่อมซ้ำ (ซ่อมแล้วยังใช้ไม่ได้)', subtitle: params.id,
-              body: `<p class="small muted">ระบบจะสร้างใบแจ้งซ่อมใหม่ด้วยรายการและสถานที่เดิม อ้างอิงใบ ${esc(params.id)} และแจ้งเตือนเจ้าหน้าที่กับกลุ่มไลน์ทันที</p>
+              body: `<p class="small muted">ระบบจะสร้างใบแจ้งซ่อมใหม่ด้วยรายการและสถานที่เดิม อ้างอิงใบ ${esc(params.id)} และแจ้งเตือนเจ้าหน้าที่ในระบบทันที (กลุ่มไลน์ได้รับในรอบสรุป 08.00 / 12.00 น.)</p>
                 <div class="field"><label for="why">อาการที่ยังพบ <span class="req">*</span></label><textarea class="textarea" id="why" placeholder="เช่น ซ่อมแล้ว 2 วัน ไฟกลับมากะพริบอีก"></textarea></div>
                 <div class="field"><label>รูปประกอบ <span class="hint">ไม่บังคับ · สูงสุด ${MAX} รูป</span></label>
                   <div class="dr-photos"><div class="thumbs-row" id="rpThumbs"></div>
@@ -1258,7 +1258,7 @@ const Pages = (() => {
               },
               actions: [{ label: 'ยกเลิก', kind: 'btn-ghost-dark' }, { label: 'แจ้งซ่อมซ้ำ', kind: 'btn-primary', icon: 'send', onClick: async api => {
                 if (!$('#why', api.body).value.trim()) throw new Error('กรุณาระบุอาการที่ยังพบ');
-                const bz = UI.busy({ title: 'กำลังแจ้งซ่อมซ้ำ', steps: ['อัปโหลดรูปภาพ', 'เปิดใบแจ้งซ่อมใหม่', 'แจ้งเตือนเจ้าหน้าที่และกลุ่มไลน์'] });
+                const bz = UI.busy({ title: 'กำลังแจ้งซ่อมซ้ำ', steps: ['อัปโหลดรูปภาพ', 'เปิดใบแจ้งซ่อมใหม่', 'แจ้งเตือนเจ้าหน้าที่'] });
                 let t;
                 try { t = await Store.reopenTicket(params.id, $('#why', api.body).value.trim(), shots, i => bz.step(i)); }
                 catch (err) { bz.close(); throw err; }

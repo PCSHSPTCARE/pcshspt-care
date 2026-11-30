@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ส่งต่องานซ่อม · งานอาคารและสถานที่</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="images/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- หน้าส่งต่องานซ่อมให้ช่าง: เปิดจากปุ่ม "ดูรูป / ส่งต่อช่าง" ในการ์ดสรุปของกลุ่ม LINE
+     ลิงก์ลับเฉพาะใบ (t + k) ไม่ต้องล็อกอิน ใช้ได้จนกว่างานจะปิด · ข้อมูลและรูปดึงจาก Apps Script
+     เปิดในไลน์ (LIFF) → ส่งต่อผ่านหน้าเลือกเพื่อนของไลน์ได้ทันที · นอกไลน์ → ใช้เมนูแชร์ของโทรศัพท์ -->
+<style>
+  :root { --ink: #1f2430; --muted: #6b7280; --line: #e7e1d9; --bg: #f6f3ef; --orange: #ea6a1f; --orange-d: #c2410c; --navy: #1b1f4b; --green: #06a84a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { font-family: 'IBM Plex Sans Thai', system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  button { font: inherit; cursor: pointer; }
+  .sp { max-width: 640px; margin: 0 auto; padding: 0 0 170px; }
+  .sp-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--navy); color: #fff; }
+  .sp-head img { width: 32px; height: 32px; border-radius: 8px; background: #fff; padding: 3px; }
+  .sp-head b { display: block; font-size: .98rem; } .sp-head small { opacity: .8; font-size: .75rem; }
+  .sp-top { padding: 16px; background: #fff; border-bottom: 1px solid var(--line); }
+  .reo { display: inline-block; margin-bottom: 6px; padding: 2px 10px; border-radius: 99px; background: #fee2e2; color: #b91c1c; font-size: .78rem; font-weight: 700; }
+  .sp-top h1 { margin: 0; font-size: 1.2rem; color: var(--navy); }
+  .sp-top p { margin: 4px 0 0; color: #4b5563; font-size: .9rem; line-height: 1.5; }
+  .sp-sum { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .sp-sum span { padding: 3px 10px; border-radius: 99px; background: var(--bg); font-size: .78rem; color: #4b5563; }
+  .banner { margin: 12px 16px 0; padding: 12px 14px; border-radius: 14px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: .9rem; line-height: 1.55; }
+  .it { margin: 12px 16px 0; padding: 14px; border-radius: 16px; background: #fff; border: 1.5px solid var(--line); }
+  .it.off { opacity: .55; }
+  .it-h { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .it-h input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--orange); }
+  .it-h .t { flex: 1; min-width: 0; }
+  .it-h .t b { display: block; font-size: 1rem; line-height: 1.4; }
+  .it-h .t span { font-size: .78rem; color: var(--orange-d); font-weight: 600; }
+  .sym { margin: 6px 0 0 32px; font-size: .88rem; color: #374151; line-height: 1.5; }
+  .grid { margin: 10px 0 0 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .grid button { padding: 0; border: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: #eee; }
+  .grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .nophoto { margin: 8px 0 0 32px; font-size: .8rem; color: var(--muted); }
+  .it-act { margin: 10px 0 0 32px; }
+  .sbtn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 10px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #15803d; font-size: .82rem; font-weight: 600; }
+  .sel-row { margin: 14px 16px 0; display: flex; justify-content: space-between; align-items: center; font-size: .84rem; color: #4b5563; }
+  .sel-row button { border: 0; background: none; color: #2563eb; font-weight: 600; padding: 4px; }
+  .preview { margin: 14px 16px 0; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px dashed #cbd5e1; }
+  .preview b { font-size: .82rem; color: var(--muted); }
+  .preview pre { margin: 6px 0 0; font: inherit; font-size: .86rem; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.97); border-top: 1px solid var(--line); box-shadow: 0 -10px 24px -18px rgba(0,0,0,.4); }
+  .bar-in { max-width: 608px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bar .main { grid-column: 1 / -1; padding: 12px; border: 0; border-radius: 14px; background: var(--green); color: #fff; font-weight: 700; font-size: 1rem; }
+  .bar .main small { display: block; font-weight: 500; font-size: .75rem; opacity: .92; }
+  .bar .sub { padding: 10px 6px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-weight: 600; font-size: .84rem; color: var(--ink); }
+  .bar button:disabled { opacity: .5; }
+  .state { max-width: 520px; margin: 48px auto; padding: 0 20px; text-align: center; color: #4b5563; line-height: 1.6; }
+  .state .big { font-size: 2.6rem; } .state b { display: block; color: var(--ink); font-size: 1.1rem; margin: 6px 0; }
+  .spin { width: 34px; height: 34px; margin: 0 auto 10px; border: 3px solid #e5e7eb; border-top-color: var(--orange); border-radius: 50%; animation: sp 1s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .sheet-bg { position: fixed; inset: 0; z-index: 15; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; }
+  .sheet-bg.on { display: flex; }
+  .sheet { width: 100%; max-width: 520px; background: #fff; border-radius: 20px 20px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); text-align: center; }
+  .sheet .big { font-size: 2rem; } .sheet b { display: block; font-size: 1.02rem; margin: 4px 0; } .sheet p { margin: 4px 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+  .sheet button { width: 100%; padding: 12px; border: 0; border-radius: 12px; font-weight: 700; font-size: .98rem; margin-top: 8px; }
+  .sheet .go { background: var(--green); color: #fff; } .sheet .no { background: #f3f4f6; color: var(--ink); }
+  .lbx { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.92); display: none; flex-direction: column; }
+  .lbx.on { display: flex; }
+  .lbx img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+  .lbx-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); color: #fff; font-size: .9rem; gap: 8px; }
+  .lbx-bar > span:last-child { display: flex; gap: 6px; margin-left: auto; }
+  .lbx-bar button { padding: 8px 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,.4); background: transparent; color: #fff; }
+  .toast { position: fixed; left: 50%; bottom: 175px; transform: translateX(-50%); z-index: 30; width: max-content; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 12px; background: #111827; color: #fff; font-size: .86rem; line-height: 1.5; opacity: 0; pointer-events: none; transition: opacity .2s; text-align: center; }
+  .toast.on { opacity: 1; }
+  @media (min-width: 700px) { .sp { padding-top: 12px; } .sp-head { border-radius: 16px 16px 0 0; } }
+</style>
+</head>
+<body>
+<div class="sp">
+  <div class="sp-head"><img src="images/logo.png" alt=""><div><b>ส่งต่องานซ่อม</b><small>งานอาคารและสถานที่</small></div></div>
+  <div id="main"><div class="state"><div class="spin"></div>กำลังโหลดใบแจ้งซ่อม…</div></div>
+</div>
+<div class="bar" id="bar" hidden><div class="bar-in">
+  <button class="main" id="shareBtn">💬 ส่งต่อในไลน์<small id="shareSub"></small></button>
+  <button class="sub" id="saveBtn">💾 บันทึกรูปลงมือถือ</button>
+  <button class="sub" id="copyBtn">📋 คัดลอกข้อความ</button>
+</div></div>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
+<div class="lbx" id="lbx"><img id="lbImg" alt=""><div class="lbx-bar"><span id="lbCap"></span><span><button id="lbSave">💾 บันทึกรูปนี้</button><button id="lbClose">ปิด</button></span></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="assets/js/config.js"></script>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+(() => {
+  const API = (window.APP_CONFIG || {}).appsScriptUrl;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toast = (m, ms = 3000) => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); };
+  const FIRST_IMG = 4, NEXT_IMG = 5; // ไลน์ส่งได้ครั้งละ 5 ชิ้น: รอบแรก ข้อความ + 4 รูป · รอบต่อไป รูปละ 5
+
+  // ลิงก์จากไลน์ (liff.line.me/…?t=&k=) อาจมาในรูป ?liff.state=%3Ft%3D…
+  const sp = new URLSearchParams(location.search);
+  const fromState = new URLSearchParams((sp.get('liff.state') || '').replace(/^[^?]*\?/, ''));
+  const T = sp.get('t') || fromState.get('t') || '', K = sp.get('k') || fromState.get('k') || '';
+  const SAVE_MODE = sp.get('save') === '1';
+  const plainUrl = () => `${location.origin}${location.pathname}?t=${encodeURIComponent(T)}&k=${encodeURIComponent(K)}`;
+
+  let D = null, sel = new Set(), inLine = false, canPick = false;
+  const isLineBrowser = /\bLine\//i.test(navigator.userAgent);
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  const fail = (icon, title, msg) => { $('#main').innerHTML = `<div class="state"><div class="big">${icon}</div><b>${esc(title)}</b>${esc(msg)}</div>`; $('#bar').hidden = true; };
+  async function api(q) {
+    const res = await fetch(`${API}?share=${encodeURIComponent(T)}&k=${encodeURIComponent(K)}${q || ''}`);
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || 'โหลดข้อมูลไม่สำเร็จ');
+    return d;
+  }
+
+  async function init() {
+    if (!T || !K || !API) return fail('🔗', 'ลิงก์ไม่ครบ', 'กรุณากดปุ่ม "ดูรูป / ส่งต่อช่าง" จากการ์ดในกลุ่มไลน์อีกครั้ง');
+    try { D = await api(); }
+    catch (e) { return fail('⚠️', e.message === 'ลิงก์ไม่ถูกต้อง' ? 'ลิงก์ไม่ถูกต้อง' : 'โหลดใบแจ้งซ่อมไม่สำเร็จ', e.message === 'ลิงก์ไม่ถูกต้อง' ? 'ลิงก์นี้ใช้ไม่ได้ กรุณากดจากการ์ดในกลุ่มไลน์อีกครั้ง' : `${e.message} · ลองรีเฟรชหน้านี้อีกครั้ง`); }
+    if (D.liffId && window.liff) {
+      try {
+        await liff.init({ liffId: D.liffId });
+        inLine = liff.isInClient();
+        canPick = inLine && liff.isApiAvailable('shareTargetPicker');
+      } catch (e) { console.warn('LIFF', e); }
+    }
+    if (D.closed) return fail('✅', 'งานนี้ปิดแล้ว', `ใบ ${D.id} ${({ done: 'ซ่อมเสร็จแล้ว', cannot_fix: 'บันทึกว่าซ่อมไม่ได้', cancelled: 'ผู้แจ้งยกเลิกแล้ว' })[D.status] || 'ปิดแล้ว'} ลิงก์ส่งต่อจึงใช้ไม่ได้แล้ว`);
+    sel = new Set(D.items.map((_, i) => i));
+    render();
+  }
+
+  const picked = () => D.items.filter((_, i) => sel.has(i));
+  const photosOf = items => items.flatMap(it => it.photos);
+  // ข้อความส่งต่อ: เค้าโครงเดียวกับแจ้งเตือนไลน์เดิม · หัวข้อใช้ชื่อครูแทนรหัสใบ · ไม่มีเบอร์โทร
+  function textOf(items) {
+    const all = D.items, part = items.length < all.length;
+    const no = it => all.indexOf(it) + 1;
+    const cats = [...new Set(items.map(it => it.cat))].join(', ');
+    const form = `📋 ${D.form} · ${part ? `รายการที่ ${items.map(no).join(', ')} จาก ${all.length}` : `${all.length} รายการ`}`;
+    if (D.reopen) {
+      const r = D.reopen;
+      return [`🚨 ซ่อมแล้วไม่หาย! ${D.reporter}${r.count > 1 ? ` (แจ้งซ้ำครั้งที่ ${r.count})` : ''}`,
+        r.doneAt ? `🛠 ซ่อมเสร็จเมื่อ ${r.doneAt}${r.days !== null ? ` (${r.days ? `${r.days} วันก่อน` : 'วันนี้'})` : ''}${r.worker ? ` · ผู้ซ่อม ${r.worker}` : ''}` : '',
+        `🕒 แจ้งซ้ำเมื่อ ${r.at}`, form, `🗂 หมวดงาน: ${cats}`, `📍 ${D.where}`,
+        ...items.map(it => `${no(it)}) ${it.name}${it.qty}`), r.detail ? `💬 อาการที่ยังพบ: ${r.detail}` : ''].filter(Boolean).join('\n');
+    }
+    return [`🔧 แจ้งซ่อมใหม่ ${D.reporter}`, `🕒 แจ้งเมื่อ ${D.createdAt}`, form, `🗂 หมวดงาน: ${cats}`, `📍 ${D.where}`,
+      ...items.map(it => `${no(it)}) ${it.name}${it.qty}${it.detail ? `: ${it.detail}` : ''}`)].join('\n');
+  }
+
+  function render() {
+    const nPh = photosOf(D.items).length, many = D.items.length > 1;
+    $('#main').innerHTML = `
+      <div class="sp-top">${D.reopen ? `<span class="reo">🔁 ซ่อมแล้วไม่หาย${D.reopen.count > 1 ? ` (ครั้งที่ ${D.reopen.count})` : ''}</span>` : ''}
+        <h1>${esc(D.reporter || D.id)}</h1><p>📍 ${esc(D.where)}</p>
+        <div class="sp-sum"><span>${D.items.length} รายการ</span><span>📷 ${nPh} รูป</span><span>🗂 ${esc([...new Set(D.items.map(i => i.cat))].join(', '))}</span><span>${esc(D.id)}</span></div></div>
+      ${SAVE_MODE ? '<div class="banner">💾 กดปุ่ม <b>"บันทึกรูปลงมือถือ"</b> ด้านล่าง เพื่อบันทึกรูปที่เลือกลงเครื่อง</div>' : ''}
+      ${many ? `<div class="sel-row"><span id="selInfo"></span><button id="selAll"></button></div>` : ''}
+      ${D.items.map((it, i) => `
+        <div class="it" data-i="${i}">
+          <label class="it-h"><input type="checkbox" data-sel="${i}" checked><span class="t"><b>${many ? `${i + 1}) ` : ''}${esc(it.name)}${esc(it.qty)}</b><span>🗂 ${esc(it.cat)}</span></span></label>
+          ${it.detail ? `<div class="sym">อาการ: ${esc(it.detail)}</div>` : ''}
+          ${it.photos.length ? `<div class="grid">${it.photos.map((p, k) => `<button data-zoom="${i}.${k}" aria-label="ดูรูปที่ ${k + 1}"><img src="${esc(p.url)}=w600" alt="" loading="lazy"></button>`).join('')}</div>` : '<div class="nophoto">ไม่มีรูปประกอบ</div>'}
+          ${many ? `<div class="it-act"><button class="sbtn" data-one="${i}">💬 ส่งต่อรายการนี้${it.photos.length ? ` (${it.photos.length} รูป)` : ''}</button></div>` : ''}
+        </div>`).join('')}
+      <div class="preview"><b>ข้อความที่จะส่งต่อ</b><pre id="pv"></pre></div>`;
+    $('#bar').hidden = false;
+    $('#shareBtn').firstChild.textContent = canPick ? '💬 ส่งต่อในไลน์' : '📤 ส่งต่อให้ช่าง';
+    update();
+  }
+  function update() {
+    const n = sel.size, all = D.items.length, ph = photosOf(picked()).length;
+    document.querySelectorAll('.it').forEach(el => el.classList.toggle('off', !sel.has(+el.dataset.i)));
+    document.querySelectorAll('[data-sel]').forEach(c => { c.checked = sel.has(+c.dataset.sel); });
+    if ($('#selInfo')) { $('#selInfo').textContent = `เลือกแล้ว ${n} จาก ${all} รายการ`; $('#selAll').textContent = n === all ? 'ไม่เลือกทั้งหมด' : 'เลือกทั้งหมด'; }
+    const rounds = ph > FIRST_IMG ? 1 + Math.ceil((ph - FIRST_IMG) / NEXT_IMG) : 1;
+    $('#shareSub').textContent = !n ? 'เลือกอย่างน้อย 1 รายการ' : `${n === all ? 'ทั้งใบ' : `${n} รายการ`} · ข้อความ${ph ? ` + รูป ${ph} รูป` : ''}${canPick && rounds > 1 ? ` (ส่ง ${rounds} รอบ)` : ''}`;
+    $('#pv').textContent = n ? textOf(picked()) : '—';
+    $('#shareBtn').disabled = $('#copyBtn').disabled = !n;
+    $('#saveBtn').disabled = !n || !ph;
+  }
+  document.addEventListener('change', e => { const c = e.target.closest('[data-sel]'); if (!c) return; c.checked ? sel.add(+c.dataset.sel) : sel.delete(+c.dataset.sel); update(); });
+  document.addEventListener('click', e => {
+    if (e.target.closest('#selAll')) { sel = sel.size === D.items.length ? new Set() : new Set(D.items.map((_, i) => i)); update(); return; }
+    const z = e.target.closest('[data-zoom]'); if (z) { const [i, k] = z.dataset.zoom.split('.').map(Number); openLb(D.items[i], k); return; }
+    const o = e.target.closest('[data-one]'); if (o) share([D.items[+o.dataset.one]]);
+  });
+
+  // ───── คัดลอกข้อความ (มีวิธีสำรองสำหรับเบราว์เซอร์ในไลน์) ─────
+  async function copyText(s) {
+    try { await navigator.clipboard.writeText(s); return true; } catch (e) {
+      const ta = document.createElement('textarea'); ta.value = s; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;opacity:0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, s.length);
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { /* ignore */ } ta.remove(); return ok;
+    }
+  }
+  $('#copyBtn').onclick = async () => toast(await copyText(textOf(picked())) ? 'คัดลอกข้อความแล้ว วางในแชทได้เลย' : 'คัดลอกไม่สำเร็จ กดค้างที่ข้อความในกล่องเพื่อคัดลอกเอง');
+
+  // ───── รูปเต็มเป็นไฟล์ (ใช้บันทึกลงเครื่อง / แชร์นอกไลน์) ─────
+  const blobs = new Map();
+  async function fileOf(p, name) {
+    if (!blobs.has(p.id)) blobs.set(p.id, api(`&img=${encodeURIComponent(p.id)}`).then(r => {
+      const bin = atob(r.data), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return new Blob([u8], { type: r.mime || 'image/jpeg' });
+    }).catch(e => { blobs.delete(p.id); throw e; }));
+    const b = await blobs.get(p.id);
+    return new File([b], name, { type: b.type });
+  }
+  async function filesOf(items) {
+    const list = items.flatMap(it => it.photos.map((p, k) => [p, `${D.reporter || D.id}_รายการ${D.items.indexOf(it) + 1}_รูป${k + 1}.jpg`]));
+    const out = [];
+    for (const [n, [p, name]] of list.entries()) { toast(`กำลังเตรียมรูป ${n + 1}/${list.length}…`, 20000); out.push(await fileOf(p, name)); }
+    toast('', 1);
+    return out;
+  }
+
+  // ───── ส่งต่อ ─────
+  // ในไลน์: liff.shareTargetPicker (หน้าเลือกเพื่อน/กลุ่มของไลน์ เลือกได้หลายคน) · รอบแรกข้อความ + 4 รูป รูปที่เหลือส่งต่อทีละ 5 รูป
+  // นอกไลน์: เมนูแชร์ของโทรศัพท์พร้อมไฟล์รูป · คัดลอกข้อความให้ด้วย (บางแอปรับเฉพาะรูป)
+  const imgMsg = p => ({ type: 'image', originalContentUrl: `${p.url}=w1600`, previewImageUrl: `${p.url}=w480` });
+  async function share(items) {
+    const text = textOf(items), photos = photosOf(items);
+    if (canPick) {
+      const rounds = [[{ type: 'text', text }, ...photos.slice(0, FIRST_IMG).map(imgMsg)]];
+      for (let i = FIRST_IMG; i < photos.length; i += NEXT_IMG) rounds.push(photos.slice(i, i + NEXT_IMG).map(imgMsg));
+      return pickRound(rounds, 0, photos.length);
+    }
+    const copied = await copyText(text);
+    if (photos.length && navigator.canShare) {
+      try {
+        const files = await filesOf(items);
+        if (navigator.canShare({ files })) {
+          await navigator.share({ files, text, title: 'งานซ่อม' });
+          if (copied) toast('ถ้าข้อความไม่ไปด้วย กด "วาง" ในแชทได้เลย (คัดลอกไว้ให้แล้ว)', 4500);
+          return;
+        }
+      } catch (e) { if (e.name === 'AbortError') return; console.warn(e); }
+    } else if (!photos.length && navigator.share) {
+      try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    toast(copied ? 'คัดลอกข้อความแล้ว · เครื่องนี้ส่งรูปผ่านเมนูแชร์ไม่ได้ ใช้ "บันทึกรูปลงมือถือ" แล้วแนบในแชท' : 'เครื่องนี้ส่งต่อผ่านเมนูแชร์ไม่ได้ ใช้ "คัดลอกข้อความ" และ "บันทึกรูปลงมือถือ" แทน', 5500);
+  }
+  async function pickRound(rounds, r, total) {
+    try {
+      const res = await liff.shareTargetPicker(rounds[r], { isMultiple: true });
+      if (!res) return; // ปิดหน้าเลือกเพื่อนโดยไม่ส่ง
+      const sentImgs = rounds.slice(0, r + 1).reduce((a, m) => a + m.filter(x => x.type === 'image').length, 0);
+      if (r + 1 < rounds.length) {
+        sheet('📷', `ส่งแล้ว · ยังเหลือรูปอีก ${total - sentImgs} รูป`, 'ไลน์ส่งได้ครั้งละไม่เกิน 5 ชิ้น กดปุ่มด้านล่าง แล้วเลือกช่างคนเดิมเพื่อส่งรูปที่เหลือให้ครบ',
+          `📷 ส่งรูปที่เหลือ (${Math.min(NEXT_IMG, total - sentImgs)} รูป)`, () => pickRound(rounds, r + 1, total));
+      } else toast('ส่งต่อเรียบร้อยแล้ว ✅');
+    } catch (e) { toast('ส่งต่อไม่สำเร็จ: ' + (e.message || e), 5000); }
+  }
+  function sheet(icon, title, msg, goLabel, onGo) {
+    $('#sheet').innerHTML = `<div class="big">${icon}</div><b>${esc(title)}</b><p>${esc(msg)}</p><button class="go" id="shGo">${esc(goLabel)}</button><button class="no" id="shNo">ไว้ทีหลัง</button>`;
+    $('#sheetBg').classList.add('on');
+    $('#shGo').onclick = () => { $('#sheetBg').classList.remove('on'); onGo(); };
+    $('#shNo').onclick = () => $('#sheetBg').classList.remove('on');
+  }
+  $('#shareBtn').onclick = () => share(picked());
+
+  // ───── บันทึกรูปลงมือถือ ─────
+  // เบราว์เซอร์ในไลน์บันทึกรูปไม่ได้ → เปิดหน้านี้ใน Safari/Chrome ก่อน
+  // iPhone/iPad: เมนูแชร์ → "บันทึกภาพ" ลงแอปรูปภาพ · Android/คอม: ดาวน์โหลด (Android อยู่ในแกลเลอรี อัลบั้ม Download)
+  async function savePhotos(items, one) {
+    if (inLine && window.liff) { toast('กำลังเปิดใน Safari/Chrome เพื่อบันทึกรูป…'); liff.openWindow({ url: plainUrl() + '&save=1', external: true }); return; }
+    if (isLineBrowser) { location.href = plainUrl() + '&save=1&openExternalBrowser=1'; return; }
+    try {
+      const files = one ? [await fileOf(one, `${D.reporter || D.id}_รูป.jpg`)] : await filesOf(items);
+      if (isIOS && navigator.canShare?.({ files })) {
+        toast('เลือก "บันทึกภาพ" ในเมนูที่ขึ้นมา รูปจะเข้าแอปรูปภาพ', 4000);
+        try { await navigator.share({ files }); } catch (e) { /* ยกเลิก */ }
+        return;
+      }
+      for (const f of files) {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+        document.body.appendChild(a); a.click(); a.remove();
+        await new Promise(r => setTimeout(r, 400));
+      }
+      toast(`บันทึก ${files.length} รูปลงเครื่องแล้ว ดูได้ในแกลเลอรี อัลบั้ม "Download"`, 5000);
+    } catch (e) { toast('บันทึกรูปไม่สำเร็จ: ' + e.message, 5000); }
+  }
+  $('#saveBtn').onclick = () => savePhotos(picked());
+
+  // ───── ดูรูปใหญ่ ─────
+  let lbP = null;
+  function openLb(it, k) { lbP = it.photos[k]; $('#lbImg').src = `${lbP.url}=w1600`; $('#lbCap').textContent = `${it.name} · รูป ${k + 1}/${it.photos.length}`; $('#lbx').classList.add('on'); }
+  $('#lbClose').onclick = () => $('#lbx').classList.remove('on');
+  $('#lbx').addEventListener('click', e => { if (e.target.id === 'lbx' || e.target.id === 'lbImg') $('#lbx').classList.remove('on'); });
+  $('#lbSave').onclick = () => savePhotos(null, lbP);
+
+  init();
+})();
+</script>
+</body>
+</html>
