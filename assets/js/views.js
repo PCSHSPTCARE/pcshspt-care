@@ -71,9 +71,10 @@ const Views = (() => {
     }).join('')}</div>`;
   }
 
-  function photos(list, empty = '') {
+  // name = ชื่อไฟล์ตอนบันทึก (ต่อท้ายด้วย _รูป1, _รูป2) · cap = คำบรรยายในหน้าต่างดูรูป
+  function photos(list, empty = '', name = 'รูป', cap = '') {
     if (!list?.length) return empty;
-    return `<div class="thumbs">${list.map((p, i) => `<figure class="thumb"><img ${Store.img(p)} alt="รูปที่ ${i + 1}" data-zoom></figure>`).join('')}</div>`;
+    return `<div class="thumbs">${list.map((p, i) => `<figure class="thumb"><img ${Store.img(p)} alt="รูปที่ ${i + 1}" data-zoom data-name="${esc(`${name}_รูป${i + 1}`)}" data-cap="${esc(cap)}"></figure>`).join('')}</div>`;
   }
 
 
@@ -83,7 +84,7 @@ const Views = (() => {
     const items = t.items.map((i, n) => `
       <li class="item-row"><span class="ir-no">${n + 1}</span><span class="ir-ic">${icon(catIcon(i.catId))}</span>
         <div><strong>${esc(UI.itemName(i))}${i.qty ? ` <span class="faint">× ${i.qty} ${esc(i.unit)}</span>` : ''}</strong><span class="ir-cat">${esc(i.catName)}${i.custom ? ' · ระบุเอง' : ''}</span>
-        <p>${esc(i.detail || '-')}</p>${i.photos?.length ? `<div style="margin-top:10px">${photos(i.photos)}</div>` : ''}</div></li>`).join('');
+        <p>${esc(i.detail || '-')}</p>${i.photos?.length ? `<div style="margin-top:10px">${photos(i.photos, '', `${t.id}_รายการ${n + 1}`, `รายการ ${n + 1}: ${UI.itemName(i)}`)}</div>` : ''}</div></li>`).join('');
     return `
       <section class="card">
         <div class="card-head"><h3>${icon('file')}ข้อมูลการแจ้งซ่อม</h3>${formChip(t.formType)}</div>
@@ -102,7 +103,7 @@ const Views = (() => {
             ${t.note ? `<div class="full"><dt>หมายเหตุเพิ่มเติม</dt><dd style="font-weight:400">${esc(t.note)}</dd></div>` : ''}
             ${t.reopenOf ? `<div class="full"><dt>แจ้งซ้ำจากใบเดิม</dt><dd><a class="link" href="${jobLink(t.reopenOf)}">${esc(t.reopenOf)}</a> (ซ่อมแล้วยังไม่หาย)</dd></div>` : ''}
           </dl>
-          ${t.photos?.length ? `<div><div class="label" style="margin-bottom:10px">${icon('camera')}รูปประกอบเพิ่มเติม</div>${photos(t.photos)}</div>` : ''}
+          ${t.photos?.length ? `<div><div class="label" style="margin-bottom:10px">${icon('camera')}รูปประกอบเพิ่มเติม</div>${photos(t.photos, '', `${t.id}_รูปเพิ่มเติม`, 'รูปประกอบเพิ่มเติม')}</div>` : ''}
           ${t.batchIds?.length > 1 ? `<div class="notice">${icon('layers')}<div>แจ้งพร้อมกัน ${t.batchIds.length} สถานที่: ${t.batchIds.map(id => id === t.id ? `<strong>${esc(id)}</strong>` : `<a class="link" href="${location.hash.startsWith('#/admin') ? '#/admin/job/' : '#/ticket/'}${esc(id)}">${esc(id)}</a>`).join(' · ')}</div></div>` : ''}
         </div>
       </section>`;
@@ -127,9 +128,9 @@ const Views = (() => {
           ${t.status === 'review' && t.review ? `<div class="notice">${icon('hourglass')}<div><strong>รอพิจารณา${t.review.note ? `: ${esc(t.review.note)}` : ''}</strong><div class="small">${esc(t.review.by)} · ${UI.dateTime(t.review.at)}</div></div></div>` : ''}
           ${t.completion ? `<div class="notice" style="background:#F0FDF4;color:#166534">${icon('checkCircle')}<div><strong>ซ่อมเสร็จสิ้นเมื่อ ${UI.dateTime(t.completion.at)}</strong>
             ${t.completion.worker ? `<div>ผู้ปฏิบัติงาน: ${esc(t.completion.worker)}</div>` : ''}${t.completion.note ? `<div>${esc(t.completion.note)}</div>` : ''}</div></div>
-            ${Views.photos(t.completion.photos)}` : ''}
+            ${Views.photos(t.completion.photos, '', `${t.id}_หลังซ่อม`, 'รูปหลังซ่อม')}` : ''}
           ${t.cannot ? `<div class="alert alert-error">${icon('alert')}<div><strong>ไม่สามารถซ่อมได้ เนื่องจาก ${esc(t.cannot.reason)}</strong>${t.cannot.note ? `<div>${esc(t.cannot.note)}</div>` : ''}<div class="small">${esc(t.cannot.by)} · ${UI.dateTime(t.cannot.at)}</div></div></div>
-            ${Views.photos(t.cannot.photos)}` : ''}
+            ${Views.photos(t.cannot.photos, '', `${t.id}_ซ่อมไม่ได้`, 'รูปประกอบกรณีซ่อมไม่ได้')}` : ''}
           ${a1 || a2 ? `<div class="grid-2">${sig('ผู้อนุมัติ (ช่องที่ 1)', a1)}${sig('ผู้อนุมัติ (ช่องที่ 2)', a2)}</div>` : ''}
           ${t.inspection ? sig('ผู้ตรวจงาน', { by: { ...t.inspection.by, title: t.inspection.result === 'ok' ? 'การดำเนินงาน: เรียบร้อยดี' : 'การดำเนินงาน: ไม่สามารถแก้ไขได้' }, at: t.inspection.at }) : ''}
         </div>
@@ -171,10 +172,13 @@ const Views = (() => {
       </section>`;
   }
 
+  // แตะรูป → หน้าต่างดูรูปที่เลื่อนดูทุกรูปในหน้านี้ได้ (ตามลำดับบนหน้า) พร้อมปุ่มบันทึกรูปนี้ / บันทึกทุกรูป
   function bindZoom(root) {
     root.addEventListener('click', e => {
       const img = e.target.closest('img[data-zoom]');
-      if (img) UI.lightbox(img.src);
+      if (!img) return;
+      const all = $$('img[data-zoom]', root);
+      UI.gallery(all.map(x => ({ src: x.currentSrc || x.src, name: x.dataset.name || 'รูป', cap: x.dataset.cap || '' })), all.indexOf(img));
     });
   }
 

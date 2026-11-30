@@ -280,10 +280,89 @@ const UI = (() => {
     return { get: () => photos };
   }
 
-  // ดูรูปขนาดใหญ่
-  function lightbox(src) {
-    modal({ title: 'รูปภาพ', size: 'lg', body: `<img src="${src}" alt="" style="width:100%;border-radius:14px">` });
+  // ───────── ดูรูปขนาดใหญ่ + บันทึกรูป ─────────
+  // iPhone/iPad: เมนูแชร์ → "บันทึกภาพ" (เข้าแอปรูปภาพ) · Android: ดาวน์โหลด = เข้าแกลเลอรีอัลบั้ม Download ทันที · คอม: ดาวน์โหลดไฟล์
+  // (เว็บเขียนรูปลงอัลบั้มเองโดยตรงไม่ได้ทุกเครื่อง นี่คือวิธีที่สั้นที่สุดของแต่ละเครื่อง)
+  const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isTouch = () => isIOS() || matchMedia('(pointer: coarse)').matches;
+  const saveLabel = n => `${isTouch() ? 'บันทึก' : 'ดาวน์โหลด'}${n > 1 ? `ทุกรูป (${n})` : 'รูปนี้'}`;
+  const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+  const safeName = s => String(s || 'รูป').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 80);
+  async function photoFile(p) {
+    const blob = await (await fetch(p.src)).blob();
+    return new File([blob], `${safeName(p.name)}.${EXT[blob.type] || 'jpg'}`, { type: blob.type || 'image/jpeg' });
   }
+  async function savePhotos(list, ready) {
+    let files;
+    try { files = ready || await Promise.all(list.map(photoFile)); }
+    catch (e) { toast('รูปยังโหลดไม่เสร็จ รอสักครู่แล้วลองอีกครั้ง', 'error'); return; }
+    if (isIOS() && navigator.canShare?.({ files })) {
+      try { await navigator.share({ files }); toast(files.length > 1 ? `บันทึก ${files.length} รูปแล้ว (ถ้ากด "บันทึกภาพ")` : 'บันทึกรูปแล้ว (ถ้ากด "บันทึกภาพ")', 'info'); }
+      catch (e) {
+        if (e.name === 'AbortError') return;
+        toast('แตะปุ่มบันทึกอีกครั้ง แล้วเลือก "บันทึกภาพ"', 'info');   // เบราว์เซอร์ยกเลิกเพราะรอโหลดรูปนาน
+      }
+      return;
+    }
+    for (const f of files) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(f); a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      if (files.length > 1) await new Promise(r => setTimeout(r, 400));
+    }
+    toast(isTouch() ? `บันทึก ${files.length} รูปลงเครื่องแล้ว · ดูได้ในแกลเลอรี อัลบั้ม "Download"` : `ดาวน์โหลด ${files.length} รูปแล้ว${files.length > 1 ? ' (ถ้าเบราว์เซอร์ถาม ให้กดอนุญาตดาวน์โหลดหลายไฟล์)' : ''}`);
+  }
+
+  // list = [{ src, name, cap }] · เลื่อนดูด้วยปุ่ม ‹ › ปัดนิ้ว หรือปุ่มลูกศรบนคีย์บอร์ด
+  function gallery(list, start = 0) {
+    list = list.filter(p => p && p.src);
+    if (!list.length) return;
+    let i = Math.min(Math.max(0, start), list.length - 1);
+    const files = new Map();           // เตรียมไฟล์ไว้ล่วงหน้า → iPhone กดแล้วเมนูแชร์ขึ้นทันที
+    list.forEach((p, k) => photoFile(p).then(f => files.set(k, f), () => {}));
+    const many = list.length > 1;
+    const onKey = e => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); };
+    const api = modal({ title: 'รูปภาพ', size: 'lg', onClose: () => document.removeEventListener('keydown', onKey),
+      body: `
+        <div class="gal">
+          <div class="gal-stage">
+            <img class="gal-img" alt="">
+            ${many ? `<button type="button" class="gal-nav prev" data-g="-1" aria-label="รูปก่อนหน้า">${icon('chev')}</button><button type="button" class="gal-nav next" data-g="1" aria-label="รูปถัดไป">${icon('chev')}</button>` : ''}
+          </div>
+          <div class="gal-cap"><span class="gal-count"></span><span class="gal-text"></span></div>
+          <div class="gal-act">
+            <button type="button" class="btn btn-primary" data-save="one">${icon('download')} ${saveLabel(1)}</button>
+            ${many ? `<button type="button" class="btn btn-outline" data-save="all">${icon('download')} ${saveLabel(list.length)}</button>` : ''}
+          </div>
+          ${isIOS() ? '<p class="gal-hint">กดบันทึกแล้วเลือก <b>"บันทึกภาพ"</b> รูปจะเข้าแอปรูปภาพ</p>' : ''}
+        </div>` });
+    const el = api.body;
+    const show = () => {
+      const p = list[i];
+      $('.gal-img', el).src = p.src;
+      $('.gal-count', el).textContent = many ? `รูป ${i + 1}/${list.length}` : '';
+      $('.gal-text', el).textContent = p.cap || '';
+    };
+    const go = d => { if (!many) return; i = (i + d + list.length) % list.length; show(); };
+    el.addEventListener('click', e => {
+      const g = e.target.closest('[data-g]'); if (g) { go(+g.dataset.g); return; }
+      const s = e.target.closest('[data-save]');
+      if (s) {
+        const idx = s.dataset.save === 'all' ? list.map((_, k) => k) : [i];
+        const ready = idx.every(k => files.has(k)) ? idx.map(k => files.get(k)) : null;
+        savePhotos(idx.map(k => list[k]), ready);
+      }
+    });
+    let x0 = null;
+    const stage = $('.gal-stage', el);
+    stage.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    stage.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 45) go(dx < 0 ? 1 : -1); });
+    document.addEventListener('keydown', onKey);
+    show();
+  }
+  // แบบเดิม (รูปเดียว) ยังเรียกใช้ได้
+  const lightbox = (src, name) => gallery([{ src, name }]);
 
   // ───────── ช่องเซ็นชื่อบนจอ ─────────
   function signaturePad(canvas) {
@@ -448,7 +527,7 @@ const UI = (() => {
   return {
     STATUS, STATUS_KEYS, OPEN, FORM_ICON, TH_MONTHS, TH_MONTHS_SHORT,
     statusBadge, date, dateLong, time, dateTime, ago, money, num, bahtText,
-    toast, modal, confirm, busy, thanks, compressImage, photoInput, lightbox, signaturePad, shrinkSignature,
+    toast, modal, confirm, busy, thanks, compressImage, photoInput, lightbox, gallery, savePhotos, signaturePad, shrinkSignature,
     avatar, initials, locationText, AC_UNITS, itemName, itemsText, detailsText, download, csv, countUp, reveal, copyText
   };
 })();
