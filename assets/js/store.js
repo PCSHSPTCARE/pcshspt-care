@@ -1069,7 +1069,7 @@ const Store = (() => {
     // โควตาแจ้งเตือน LINE เดือนนี้ (เฉพาะแอดมิน) · ระบบจริงถาม LINE ผ่าน Apps Script · โหมดทดลองใช้ตัวเลขตัวอย่าง
     async lineQuota() {
       if (!hasRole(currentUser(), 'admin')) throw new Error('เฉพาะแอดมินเท่านั้น');
-      if (!CLOUD) return { demo: true, configured: true, group: true, limited: true, limit: 300, used: 42, left: 258, members: 3, membersExact: true, summary: true, hours: [8, 12] };
+      if (!CLOUD) return { demo: true, configured: true, group: true, limited: true, limit: 300, used: 42, left: 258, members: 3, membersExact: true, summary: true, weekday: 4, weekend: 1, schedule: 'จันทร์–ศุกร์ 08.00, 10.00, 12.30, 14.30 น. (ช่วง 14.30–16.00 น. ส่งทันทีทีละใบ) · เสาร์–อาทิตย์ 08.00 น.' };
       try { return await Cloud.callScript('linequota', {}); }
       catch (e) { throw /ไม่รู้จักคำสั่ง/.test(e.message) ? new Error('Apps Script ยังเป็นเวอร์ชันเก่า (ต้องกด "ทำให้ใช้งานได้" เวอร์ชันใหม่)') : e; }
     },

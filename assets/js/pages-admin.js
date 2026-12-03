@@ -167,20 +167,22 @@ const Admin = (() => {
     const who = `กลุ่มมีสมาชิก ${d.members} คน${d.membersExact ? '' : ' (ประมาณ)'} ไม่รวมบัญชี LINE OA · ส่งสรุป 1 รอบใช้ ${d.members} ข้อความ`;
     if (!d.limited) return shell('green', head() + `<div class="lq-val">ไม่จำกัดจำนวน · เดือนนี้ส่งไป ${UI.num(d.used)} ข้อความ</div><small class="faint">${who} · ${at}</small>`);
     const p = d.limit ? Math.min(100, d.used / d.limit * 100) : 100;
-    // สรุปวันละ 2 รอบ (รอบที่ไม่มีงานใหม่ไม่ส่ง) → เทียบรอบที่ยังส่งได้กับรอบที่เหลือถึงสิ้นเดือน
+    // รอบสรุปตามตาราง (จันทร์–ศุกร์ / เสาร์–อาทิตย์ · รอบที่ไม่มีงานใหม่ไม่ส่ง) → เทียบรอบที่ยังส่งได้กับรอบที่เหลือถึงสิ้นเดือน
     const rounds = Math.floor(d.left / Math.max(1, d.members));
-    const perDay = (d.hours || [8, 12]).length;
+    const wd = d.weekday ?? 4, we = d.weekend ?? 1;
     const daysLeft = Math.round((next - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
-    const need = daysLeft * perDay;
+    let need = 0;
+    for (let k = 0; k < daysLeft; k++) { const dw = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k).getDay(); need += dw === 0 || dw === 6 ? we : wd; }
     const tone = rounds < 1 ? 'red' : rounds < need ? 'orange' : 'green';
     const status = rounds < 1 ? `<b class="lq-warn">โควตาหมดแล้ว · สรุปในกลุ่มไลน์จะส่งไม่ได้จนถึง ${reset}</b> (ระบบแจ้งซ่อมยังใช้งานได้ปกติ)`
       : rounds < need ? `ส่งสรุปได้อีกประมาณ <b>${UI.num(rounds)} รอบ</b> · <b class="lq-warn">อาจไม่พอถึงสิ้นเดือน</b> (เหลือ ${daysLeft} วัน ≈ ${need} รอบ ถ้ามีงานทุกรอบ)`
-      : `ส่งสรุปได้อีกประมาณ <b>${UI.num(rounds)} รอบ</b> · พอใช้ถึงสิ้นเดือน (วันละ ${perDay} รอบ)`;
+      : `ส่งสรุปได้อีกประมาณ <b>${UI.num(rounds)} รอบ</b> · พอใช้ถึงสิ้นเดือน`;
     return shell(tone, head(d.demo ? '<span class="lq-demo">ตัวเลขตัวอย่าง (โหมดทดลอง)</span>' : '') + `
       <div class="lq-row"><span class="lq-val hb-v-${tone}">ใช้ไป ${UI.num(d.used)} / ${UI.num(d.limit)} ข้อความ</span><span class="lq-left">เหลือ <b>${UI.num(d.left)}</b></span></div>
       <div class="hb-track"><i class="hb-${tone}" style="width:${Math.max(p, 1.5)}%"></i></div>
       <div class="lq-note">${status}</div>
-      <small class="faint">${who} · เริ่มนับใหม่ ${reset}${at ? ` · ${at}` : ''}</small>`);
+      <small class="faint">${who} · เริ่มนับใหม่ ${reset}${at ? ` · ${at}` : ''}</small>
+      ${d.schedule ? `<small class="faint">🕒 รอบส่ง: ${esc(d.schedule)}</small>` : ''}`);
   }
 
   // ═══════════ เปลี่ยนสถานะ (ทีละรายการหรือหลายรายการ) ═══════════
